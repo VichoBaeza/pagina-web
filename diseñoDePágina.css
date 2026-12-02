@@ -129,3 +129,140 @@ img.img-fluid:hover {
 .form-control {
     color: #ffffff !important;
 }
+
+/* --- MESA DE RULETA EUROPEA REAL --- */
+.ruleta-wheel-wrapper {
+    position: relative;
+    width: 290px;
+    height: 290px;
+    margin: 0 auto;
+}
+
+.ruleta-puntero {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-top: 22px solid #facc15;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9));
+    z-index: 20;
+}
+
+.ruleta-canvas {
+    border-radius: 50%;
+    box-shadow: 0 0 0 8px #451a03, 0 0 0 11px #e2b714, 0 15px 35px rgba(0, 0, 0, 0.75);
+    transition: transform 4.2s cubic-bezier(0.12, 0.85, 0.22, 1);
+}
+
+.ficha-selector {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 4px dashed #ffffff;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.ficha-selector.activa {
+    transform: scale(1.15) translateY(-3px);
+    box-shadow: 0 0 0 3px #facc15, 0 8px 16px rgba(0, 0, 0, 0.7);
+}
+
+.ficha-10 { background-color: #2563eb; }
+.ficha-25 { background-color: #16a34a; }
+.ficha-50 { background-color: #ea580c; }
+.ficha-100 { background-color: #111827; border-color: #e2b714; }
+.ficha-500 { background-color: #7e22ce; }
+
+.pano-ruleta {
+    background-color: #064e3b;
+    border: 3px solid #e2b714;
+    border-radius: 12px;
+    padding: 12px;
+    min-width: 720px;
+    user-select: none;
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+
+.grid-principal {
+    display: grid;
+    grid-template-columns: 54px repeat(12, 1fr) 58px;
+    grid-template-rows: repeat(3, 48px);
+    gap: 4px;
+}
+
+.grid-docenas {
+    display: grid;
+    grid-template-columns: 54px repeat(3, 1fr) 58px;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.grid-externas {
+    display: grid;
+    grid-template-columns: 54px repeat(6, 1fr) 58px;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.casilla-apuesta {
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 6px;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: filter 0.12s ease, transform 0.08s ease;
+}
+
+.casilla-apuesta:hover {
+    filter: brightness(1.25);
+    border-color: #facc15;
+}
+
+.casilla-apuesta:active {
+    transform: scale(0.96);
+}
+
+.casilla-verde { background-color: #15803d; grid-row: 1 / 4; }
+.casilla-roja { background-color: #dc2626; }
+.casilla-negra { background-color: #111827; }
+.casilla-externa { background-color: #065f46; height: 42px; font-size: 0.85rem; }
+
+.casilla-ganadora {
+    box-shadow: 0 0 0 3px #facc15, 0 0 18px #facc15;
+    z-index: 5;
+}
+
+.ficha-en-mesa {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #facc15 60%, #b45309 100%);
+    border: 2px dashed #111827;
+    color: #090d16;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+    z-index: 4;
+}

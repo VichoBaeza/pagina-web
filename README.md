@@ -1,66 +1,34 @@
-# Casino 67aura - Entrega 2
-
-Plataforma interactiva de simulación de juegos de azar con créditos virtuales.
-
-## Integrantes
-- Vicente Baeza
-- Maillén Andrade
-
-## Proyecto Seleccionado
-- **Casino Online con créditos virtuales**
-
-## Tecnologías Utilizadas
-- **HTML5 y CSS3** (Estructura y diseño responsivo)
-- **Bootstrap 5.3** (Layout y componentes de interfaz)
-- **JavaScript y Alpine.js** (Manejo del estado, reactividad y peticiones asincrónicas)
-- **AWS EC2 y Nginx** (Servidor de alojamiento con IP Elástica)
-
-## Estructura de Carpetas
-```text
-.
+Casino 67aura - Tarea 3: Aplicación Web Integrada con MongoDB y JWTPlataforma web full-stack de simulación de juegos de azar con créditos virtuales, autenticación mediante JSON Web Tokens (JWT) y persistencia de saldos e historial de jugadas en MongoDB.IntegrantesVicente BaezaMaillén AndradeProyecto SeleccionadoCasino Online con créditos virtuales (Casino 67aura)Despliegue PúblicoURL Pública: http://23.23.163.220Elastic IP (AWS EC2): 23.23.163.220Arquitectura del SistemaFrontend (HTML5, CSS3, Bootstrap 5.3 y Alpine.js):Vistas responsivas que consumen el catálogo estático (datos/juegos.json) y la API REST mediante fetch().Tras iniciar sesión, el JWT se guarda en sessionStorage y se envía en la cabecera Authorization: Bearer <token> en cada solicitud protegida.Incluye una mesa interactiva de Ruleta Europea (<canvas> animado + paño de apuestas múltiples con Web Audio API).Proxy Inverso (Nginx):Expone la aplicación en el puerto 80, sirve los archivos estáticos del frontend y redirige las rutas /api/ hacia http://127.0.0.1:3000.API Backend (Node.js + Express + PM2):Ejecutándose exclusivamente en 127.0.0.1:3000 bajo el proceso api-usuarios administrado por PM2.Hashea contraseñas con bcrypt (12 rondas), firma y valida tokens JWT (HS256, expiración de 15 minutos) y comprueba la autorización por usuario en cada operación.Base de Datos (MongoDB):Escuchando únicamente en 127.0.0.1:27017 (sin exposición pública) sobre la base de datos curso_web.Estructura del Proyecto.
+├── api/
+│   ├── .env                     # Variables de entorno del servidor (no versionado)
+│   ├── package.json             # Dependencias (express, mongodb, bcrypt, jsonwebtoken, dotenv)
+│   └── server.js                # API REST, middleware requireJWT y lógica de juego en servidor
 ├── datos/
-│   └── juegos.json          # Archivo de datos estáticos de los juegos
-├── diseñoDePágina.css       # Hoja de estilos personalizados (Casino VIP)
-├── hub.html                 # Lobby/Catálogo de juegos con Alpine.js
-├── index.html               # Página de bienvenida e información del proyecto
-├── registro.html            # Formulario interactivo con validación reactiva
-├── Ruleta_Francesa_rueda.jpg # Recurso gráfico de la ruleta
-├── ruleta.html              # Mesa de juego interactiva 
-└── ruleta.js                # Controla logica de fichas y actualizacion de saldo
+│   └── juegos.json              # Catálogo de juegos del lobby
+├── app.js                       # Componentes Alpine.js (listaUsuarios, cuenta y mesaRuleta)
+├── diseñoDePágina.css           # Hoja de estilos personalizados y tablero de ruleta
+├── hub.html                     # Catálogo interactivo de juegos con búsqueda en vivo
+├── index.html                   # Inicio y listado protegido de usuarios registrados
+├── login.html                   # Vista de inicio de sesión
+├── registro.html                # Vista de registro de nuevas cuentas
+├── ruleta.html                  # Mesa de Ruleta Europea integrada con saldo y apuestas en MongoDB
+├── Ruleta_Francesa_rueda.jpg    # Recurso gráfico para el catálogo
+└── README.md                    # Documentación técnica e instrucciones de prueba
+Colecciones de MongoDB (curso_web)usuariosusuario (String): Nombre de usuario visible.usuarioNormalizado (String, índice único): Nombre en minúsculas para evitar cuentas duplicadas.claveHash (String): Hash generado con bcrypt. Nunca se almacena ni se retorna en texto plano.saldo (Number): Créditos virtuales del jugador (inicia en 1000 fichas).activo (Boolean) y creadoEn (Date).apuestasuserId (ObjectId, indexado): Identificador del usuario propietario de la jugada.detalle (String): Resumen de las fichas colocadas en el tablero (plenos, colores, paridad, docenas, columnas o mitades).totalApostado (Number): Total de fichas arriesgadas en el giro.numeroSalido (Number) y colorSalido (String): Resultado generado en el servidor (0 al 36).gano (Boolean), variacion (Number) y creadoEn (Date).Rutas de la API y Flujo JWTRutas PúblicasPOST /api/registro: Valida usuario ($\ge 3$ caracteres) y contraseña ($\ge 8$ caracteres), guarda claveHash y crea la cuenta con 1000 fichas iniciales (HTTP 201).POST /api/login: Valida credenciales con bcrypt.compare y emite un JWT firmado (HS256, issuer: "api-curso", audience: "web-alpine", expiresIn: "15m").Rutas Protegidas (Requieren Authorization: Bearer <token>)Si el token falta, tiene formato incorrecto, es inválido o expiró, el middleware requireJWT responde con HTTP 401:GET /api/usuarios: Retorna la lista de usuarios registrados (proyectando únicamente usuario y activo).GET /api/perfil: Retorna el perfil y saldo actual del usuario autenticado (req.auth.userId).POST /api/depositar: Suma fichas al saldo del usuario dueño del JWT en MongoDB.GET /api/apuestas: Obtiene los últimos 10 giros registrados exclusivamente por req.auth.userId.POST /api/apuestas: Verifica saldo suficiente, sortea el número ganador en el servidor, calcula los pagos reales de todas las fichas en mesa, actualiza el saldo y persiste la jugada asociada a req.auth.userId.Variables de Entorno y Administración con PM2Variables requeridas en api/.env(Los valores secretos no se incluyen en el repositorio):MONGODB_URI=mongodb://127.0.0.1:27017
+JWT_SECRET=<clave_secreta_de_firma_jwt>
+Comandos PM2 para operar la API# Iniciar el servicio
+pm2 start server.js --name api-usuarios
 
-Funcionalidades Agregadas en la Tarea 2
+# Consultar estado y registros
+pm2 list
+pm2 logs api-usuarios
 
-Se dotó de interactividad a la interfaz utilizando Alpine.js para gestionar el estado del frontend. Las principales características incluyen:
-- Carga asíncrona de un catálogo de juegos desde un archivo JSON externo.
-- Filtrado de juegos en tiempo real mediante un buscador que no recarga la página.
-- Validación interactiva de formularios en el navegador (comparación de contraseñas y longitud mínima).
-- Visualización condicional de secciones de ayuda y estados de carga/error.
+# Reiniciar tras actualizaciones
+pm2 restart api-usuarios
 
-Ubicación y Estructura del Archivo JSON
-
-El archivo de datos estáticos se encuentra en la ruta datos/juegos.json. Su estructura consiste en un arreglo de objetos, donde cada registro representa un juego de casino. Cada objeto contiene campos clave para su renderizado y búsqueda: “id” (identificador único), “nombre”, “categoría”, “descripción”, “estado”, “minApuesta”, “imagen” y “ur”`.
-
-Flujo de Carga y Filtrado de los Datos
-
-Carga: Al entrar a la vista hub.html, Alpine.js inicializa el estado con x-data=hubCasino() y ejecuta el método cargarJuegos() mediante la directiva x-init. Este método utiliza fetch() para solicitar datos/juegos.json y guardar la respuesta en el estado local.
-Filtrado: El input de búsqueda está vinculado al estado mediante x-model=busqueda. A medida que el usuario escribe, la propiedad computada juegosFiltrados() evalúa el texto ingresado (ignorando mayúsculas y minúsculas) y devuelve un nuevo arreglo solo con los juegos cuyo nombre o categoría coincidan, actualizando el DOM instantáneamente gracias a “x-for”.
-
-Instrucciones de Prueba
-
-Listado y Búsqueda: En la página "Catálogo de Juegos" (hub.html), se observa la lista completa de juegos. Si se escribe palabras como "Ruleta" o "Cartas" en el buscador; se verá que los resultados cambian en vivo. Si se borra el texto se recuperar el listado completo.
-Sección Oculta: En el mismo Hub, presiona el botón "Ver Instrucciones del Hub" para desplegar y ocultar dinámicamente un cuadro de texto (controlado por x-show=mostrarAyuda).
-Formulario de Registro: Dirígete a la vista "Registrarse" (registro.html). Intenta enviar el formulario con contraseñas que no coincidan o que tengan menos de 4 caracteres para ver las validaciones interactivas (`x-show=mensajeError). Si ingresas datos válidos, se mostrará el mensaje de éxito.
-
-Instrucciones para Comprobar el Estado de Error de Carga
-
-Para visualizar el mensaje de error de carga en hub.html, puedes forzar un fallo en la petición fetch(). Esto se logra renombrando temporalmente la carpeta “datos/” en el servidor, o simulando un corte de red desde la pestaña "Network" de las herramientas de desarrollador del navegador (F12). Al no encontrar el archivo, se activará el estado x-show=error.
-
-Dirección Pública del Despliegue
-
-La aplicación está publicada y accesible mediante la siguiente Elastic IP en AWS: http://23.23.163.220
-
-Limitaciones Conocidas
-
-Al tratarse de una maqueta frontend sin conexión a un backend real o base de datos, toda la interactividad ocurre en memoria:
-Las fichas depositadas en la ruleta y las cuentas creadas en el formulario de registro se pierden al recargar la página o al navegar hacia otra sección.
-Ocultar secciones o comprobar datos de formulario en el navegador web no representa un sistema de seguridad ni autenticación real.
+# Detener el servicio
+pm2 stop api-usuarios
+Pruebas Realizadas y Resultados1. Registro e inicio de sesión con datos válidos e inválidosProcedimiento: Se intentó registrar un usuario con contraseña menor a 8 caracteres en registro.html y luego con credenciales válidas. Posteriormente en login.html se probó una clave incorrecta y finalmente las credenciales válidas.Resultado: Los datos inválidos son rechazados (HTTP 400 y HTTP 401) con mensajes claros en pantalla; los datos válidos crean la cuenta (HTTP 201) e inician sesión almacenando el JWT en sessionStorage (HTTP 200).2. Rechazo de rutas internas sin JWT válidoProcedimiento:curl -i http://23.23.163.220/api/perfil
+curl -i http://23.23.163.220/api/apuestas
+Resultado: El servidor responde HTTP/1.1 401 Unauthorized con {"mensaje":"Falta autenticación"}.3. Rechazo de token vencido o inválidoProcedimiento:curl -i -H "Authorization: Bearer token.invalido.123" http://23.23.163.220/api/perfil
+Resultado: El servidor responde HTTP/1.1 401 Unauthorized con {"mensaje":"JWT inválido o vencido"} y el frontend limpia la sesión.4. Autorización y aislamiento de datos privados entre usuariosProcedimiento: Con una primera cuenta (prueba1) se depositaron fichas y se realizaron giros en ruleta.html. Luego se cerró sesión y se ingresó con una segunda cuenta (prueba2).Resultado: prueba2 visualiza únicamente su propio saldo e historial de giros, sin acceso a las fichas ni apuestas de prueba1, ya que el servidor filtra todas las operaciones mediante el userId extraído del JWT verificado.5. Persistencia de datos tras reiniciar la APIProcedimiento: Después de depositar fichas y registrar jugadas en ruleta.html, se ejecutó pm2 restart api-usuarios en la instancia EC2 y se recargó la aplicación web.Resultado: El saldo actualizado y el historial de giros se recuperaron sin pérdidas desde MongoDB.6. Comunicación del frontend publicado con la API mediante NginxProcedimiento: Se recorrió el flujo completo desde http://23.23.163.220 (index.html, hub.html, registro.html, login.html, ruleta.html) inspeccionando las peticiones en DevTools.Resultado: Nginx sirve correctamente las vistas estáticas y enruta todas las peticiones /api/* hacia Express (127.0.0.1:3000).
