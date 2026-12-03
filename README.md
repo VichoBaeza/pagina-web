@@ -1,34 +1,91 @@
-Casino 67aura - Tarea 3: Aplicación Web Integrada con MongoDB y JWTPlataforma web full-stack de simulación de juegos de azar con créditos virtuales, autenticación mediante JSON Web Tokens (JWT) y persistencia de saldos e historial de jugadas en MongoDB.IntegrantesVicente BaezaMaillén AndradeProyecto SeleccionadoCasino Online con créditos virtuales (Casino 67aura)Despliegue PúblicoURL Pública: http://23.23.163.220Elastic IP (AWS EC2): 23.23.163.220Arquitectura del SistemaFrontend (HTML5, CSS3, Bootstrap 5.3 y Alpine.js):Vistas responsivas que consumen el catálogo estático (datos/juegos.json) y la API REST mediante fetch().Tras iniciar sesión, el JWT se guarda en sessionStorage y se envía en la cabecera Authorization: Bearer <token> en cada solicitud protegida.Incluye una mesa interactiva de Ruleta Europea (<canvas> animado + paño de apuestas múltiples con Web Audio API).Proxy Inverso (Nginx):Expone la aplicación en el puerto 80, sirve los archivos estáticos del frontend y redirige las rutas /api/ hacia http://127.0.0.1:3000.API Backend (Node.js + Express + PM2):Ejecutándose exclusivamente en 127.0.0.1:3000 bajo el proceso api-usuarios administrado por PM2.Hashea contraseñas con bcrypt (12 rondas), firma y valida tokens JWT (HS256, expiración de 15 minutos) y comprueba la autorización por usuario en cada operación.Base de Datos (MongoDB):Escuchando únicamente en 127.0.0.1:27017 (sin exposición pública) sobre la base de datos curso_web.Estructura del Proyecto.
+# Casino 67aura - Tarea 3: Aplicación Web con MongoDB y JWT
+
+Plataforma web full-stack de simulación de casino con créditos virtuales, autenticación mediante **JSON Web Tokens (JWT)** y persistencia de saldos e historial de jugadas en **MongoDB**.
+
+## Integrantes
+* Vicente Baeza
+* Maillén Andrade
+
+## Proyecto y Despliegue
+* **Proyecto seleccionado:** Casino Online con créditos virtuales (`Casino 67aura`)
+* **URL Pública:** http://TU_NUEVA_ELASTIC_IP
+* **Elastic IP (AWS EC2):** `TU_NUEVA_ELASTIC_IP` *(reemplazar por tu IP elástica actual)*
+
+---
+
+## Arquitectura del Sistema
+
+* **Frontend (`HTML5`, `CSS3`, `Bootstrap 5`, `Alpine.js`):** Vistas responsivas que consumen la API mediante `fetch()`. Al iniciar sesión, el JWT se guarda en `sessionStorage` y se envía en la cabecera `Authorization: Bearer <token>`. Incluye una mesa interactiva de Ruleta Europea (`<canvas>` animado + tablero de apuestas múltiples con Web Audio API).
+* **Proxy Inverso (`Nginx`):** Escucha en el puerto `80`, sirve los archivos estáticos del frontend y redirige las rutas `/api/` hacia `http://127.0.0.1:3000`.
+* **API Backend (`Node.js` + `Express` + `PM2`):** Corre en `127.0.0.1:3000` bajo el proceso `api-usuarios` administrado por PM2. Hashea contraseñas con `bcrypt`, firma/valida tokens JWT (`HS256`, expiración de 15 minutos) y filtra los datos por usuario autenticado.
+* **Base de Datos (`MongoDB`):** Escucha únicamente en `127.0.0.1:27017` sobre la base de datos `casino67aura` con las colecciones `usuarios` (saldo inicial `1000`) y `apuestas`.
+
+---
+
+## Estructura del Proyecto
+
+```text
+.
 ├── api/
-│   ├── .env                     # Variables de entorno del servidor (no versionado)
-│   ├── package.json             # Dependencias (express, mongodb, bcrypt, jsonwebtoken, dotenv)
-│   └── server.js                # API REST, middleware requireJWT y lógica de juego en servidor
+│   ├── .env                     # Variables de entorno (no versionado)
+│   ├── package.json             # Dependencias del backend
+│   └── server.js                # API REST, middleware verificarJWT y lógica de ruleta
 ├── datos/
-│   └── juegos.json              # Catálogo de juegos del lobby
-├── app.js                       # Componentes Alpine.js (listaUsuarios, cuenta y mesaRuleta)
-├── diseñoDePágina.css           # Hoja de estilos personalizados y tablero de ruleta
-├── hub.html                     # Catálogo interactivo de juegos con búsqueda en vivo
-├── index.html                   # Inicio y listado protegido de usuarios registrados
-├── login.html                   # Vista de inicio de sesión
-├── registro.html                # Vista de registro de nuevas cuentas
-├── ruleta.html                  # Mesa de Ruleta Europea integrada con saldo y apuestas en MongoDB
-├── Ruleta_Francesa_rueda.jpg    # Recurso gráfico para el catálogo
-└── README.md                    # Documentación técnica e instrucciones de prueba
-Colecciones de MongoDB (curso_web)usuariosusuario (String): Nombre de usuario visible.usuarioNormalizado (String, índice único): Nombre en minúsculas para evitar cuentas duplicadas.claveHash (String): Hash generado con bcrypt. Nunca se almacena ni se retorna en texto plano.saldo (Number): Créditos virtuales del jugador (inicia en 1000 fichas).activo (Boolean) y creadoEn (Date).apuestasuserId (ObjectId, indexado): Identificador del usuario propietario de la jugada.detalle (String): Resumen de las fichas colocadas en el tablero (plenos, colores, paridad, docenas, columnas o mitades).totalApostado (Number): Total de fichas arriesgadas en el giro.numeroSalido (Number) y colorSalido (String): Resultado generado en el servidor (0 al 36).gano (Boolean), variacion (Number) y creadoEn (Date).Rutas de la API y Flujo JWTRutas PúblicasPOST /api/registro: Valida usuario ($\ge 3$ caracteres) y contraseña ($\ge 8$ caracteres), guarda claveHash y crea la cuenta con 1000 fichas iniciales (HTTP 201).POST /api/login: Valida credenciales con bcrypt.compare y emite un JWT firmado (HS256, issuer: "api-curso", audience: "web-alpine", expiresIn: "15m").Rutas Protegidas (Requieren Authorization: Bearer <token>)Si el token falta, tiene formato incorrecto, es inválido o expiró, el middleware requireJWT responde con HTTP 401:GET /api/usuarios: Retorna la lista de usuarios registrados (proyectando únicamente usuario y activo).GET /api/perfil: Retorna el perfil y saldo actual del usuario autenticado (req.auth.userId).POST /api/depositar: Suma fichas al saldo del usuario dueño del JWT en MongoDB.GET /api/apuestas: Obtiene los últimos 10 giros registrados exclusivamente por req.auth.userId.POST /api/apuestas: Verifica saldo suficiente, sortea el número ganador en el servidor, calcula los pagos reales de todas las fichas en mesa, actualiza el saldo y persiste la jugada asociada a req.auth.userId.Variables de Entorno y Administración con PM2Variables requeridas en api/.env(Los valores secretos no se incluyen en el repositorio):MONGODB_URI=mongodb://127.0.0.1:27017
-JWT_SECRET=<clave_secreta_de_firma_jwt>
-Comandos PM2 para operar la API# Iniciar el servicio
-pm2 start server.js --name api-usuarios
+│   └── juegos.json              # Catálogo estático de juegos
+├── app.js                       # Lógica Alpine.js (listaUsuarios, cuenta, mesaRuleta)
+├── diseñoDePágina.css           # Estilos personalizados y tablero de ruleta
+├── hub.html                     # Lobby y catálogo interactivo de juegos
+├── index.html                   # Inicio y listado protegido de usuarios
+├── login.html                   # Inicio de sesión
+├── registro.html                # Registro de nuevas cuentas
+├── ruleta.html                  # Mesa de Ruleta Europea integrada con MongoDB
+├── Ruleta_Francesa_rueda.jpg    # Recurso gráfico del catálogo
+└── README.md                    # Documentación del proyecto
+```
 
-# Consultar estado y registros
-pm2 list
-pm2 logs api-usuarios
+---
 
-# Reiniciar tras actualizaciones
-pm2 restart api-usuarios
+## Rutas de la API y Seguridad JWT
 
-# Detener el servicio
-pm2 stop api-usuarios
-Pruebas Realizadas y Resultados1. Registro e inicio de sesión con datos válidos e inválidosProcedimiento: Se intentó registrar un usuario con contraseña menor a 8 caracteres en registro.html y luego con credenciales válidas. Posteriormente en login.html se probó una clave incorrecta y finalmente las credenciales válidas.Resultado: Los datos inválidos son rechazados (HTTP 400 y HTTP 401) con mensajes claros en pantalla; los datos válidos crean la cuenta (HTTP 201) e inician sesión almacenando el JWT en sessionStorage (HTTP 200).2. Rechazo de rutas internas sin JWT válidoProcedimiento:curl -i http://23.23.163.220/api/perfil
-curl -i http://23.23.163.220/api/apuestas
-Resultado: El servidor responde HTTP/1.1 401 Unauthorized con {"mensaje":"Falta autenticación"}.3. Rechazo de token vencido o inválidoProcedimiento:curl -i -H "Authorization: Bearer token.invalido.123" http://23.23.163.220/api/perfil
-Resultado: El servidor responde HTTP/1.1 401 Unauthorized con {"mensaje":"JWT inválido o vencido"} y el frontend limpia la sesión.4. Autorización y aislamiento de datos privados entre usuariosProcedimiento: Con una primera cuenta (prueba1) se depositaron fichas y se realizaron giros en ruleta.html. Luego se cerró sesión y se ingresó con una segunda cuenta (prueba2).Resultado: prueba2 visualiza únicamente su propio saldo e historial de giros, sin acceso a las fichas ni apuestas de prueba1, ya que el servidor filtra todas las operaciones mediante el userId extraído del JWT verificado.5. Persistencia de datos tras reiniciar la APIProcedimiento: Después de depositar fichas y registrar jugadas en ruleta.html, se ejecutó pm2 restart api-usuarios en la instancia EC2 y se recargó la aplicación web.Resultado: El saldo actualizado y el historial de giros se recuperaron sin pérdidas desde MongoDB.6. Comunicación del frontend publicado con la API mediante NginxProcedimiento: Se recorrió el flujo completo desde http://23.23.163.220 (index.html, hub.html, registro.html, login.html, ruleta.html) inspeccionando las peticiones en DevTools.Resultado: Nginx sirve correctamente las vistas estáticas y enruta todas las peticiones /api/* hacia Express (127.0.0.1:3000).
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/registro` | Pública | Valida usuario ($\ge 3$) y contraseña ($\ge 8$), guarda `claveHash` y crea la cuenta con `1000` fichas. |
+| `POST` | `/api/login` | Pública | Verifica credenciales con `bcrypt.compare` y devuelve un JWT válido por `15m`. |
+| `GET` | `/api/usuarios` | Protegida | Lista los usuarios registrados sin exponer contraseñas. |
+| `GET` | `/api/perfil` | Protegida | Retorna el usuario y `saldo` actual asociado a `req.auth.userId`. |
+| `POST` | `/api/depositar` | Protegida | Suma fichas al `saldo` del usuario autenticado en MongoDB. |
+| `GET` | `/api/apuestas` | Protegida | Obtiene los últimos 10 giros registrados exclusivamente por `req.auth.userId`. |
+| `POST` | `/api/apuestas` | Protegida | Valida saldo, sortea el número (`0-36`) en el servidor, actualiza saldo y guarda la jugada. |
+
+> Si una ruta protegida recibe una petición sin token, con token mal formado o vencido, el servidor responde `HTTP 401 Unauthorized`.
+
+---
+
+## Variables de Entorno y Comandos PM2
+
+### Variables en `api/.env`
+```env
+PORT=3000
+MONGO_URI=mongodb://127.0.0.1:27017
+DB_NAME=casino67aura
+JWT_SECRET=<clave_secreta_jwt>
+```
+
+### Operación del servicio en EC2
+```bash
+pm2 start server.js --name api-usuarios   # Iniciar API
+pm2 status                                # Ver estado del proceso
+pm2 logs api-usuarios                     # Revisar registros
+pm2 restart api-usuarios                  # Reiniciar tras cambios
+```
+
+---
+
+## Pruebas Realizadas y Resultados
+
+1. **Registro e inicio de sesión:** Se probaron contraseñas menores a 8 caracteres y claves erróneas (rechazadas con `400`/`401`), y luego credenciales válidas que crean la cuenta con `1000` fichas y almacenan el JWT en `sessionStorage`.
+2. **Bloqueo sin JWT (`401`):** Al consultar `curl -i http://TU_NUEVA_ELASTIC_IP/api/perfil` sin cabecera `Authorization`, la API responde `HTTP/1.1 401 Unauthorized`.
+3. **Rechazo de token inválido o vencido (`401`):** Al enviar `Authorization: Bearer token.falso.123`, el middleware `verificarJWT` rechaza la petición con `401` y el frontend limpia la sesión.
+4. **Aislamiento de datos entre usuarios:** Al jugar con dos cuentas distintas (`prueba1` y `prueba2`), cada sesión muestra únicamente su propio saldo e historial filtrado por `userId`.
+5. **Persistencia en MongoDB tras reinicio:** Tras depositar fichas y girar la ruleta, se ejecutó `pm2 restart api-usuarios` y al recargar la web el saldo e historial se mantuvieron intactos.
+6. **Integración Frontend + Nginx + Express:** Navegación completa desde la Elastic IP sirviendo las vistas estáticas y enrutando `/api/*` hacia Express (`127.0.0.1:3000`).
