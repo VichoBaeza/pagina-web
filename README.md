@@ -84,7 +84,7 @@ pm2 restart api-usuarios                  # Reiniciar tras cambios
 ## Pruebas Realizadas y Resultados
 
 1. **Registro e inicio de sesión:** Se probaron contraseñas menores a 8 caracteres y claves erróneas (rechazadas con `400`/`401`), y luego credenciales válidas que crean la cuenta con `1000` fichas y almacenan el JWT en `sessionStorage`.
-2. **Bloqueo sin JWT (`401`):** Al consultar `curl -i http://TU_NUEVA_ELASTIC_IP/api/perfil` sin cabecera `Authorization`, la API responde `HTTP/1.1 401 Unauthorized`.
+2. **Bloqueo sin JWT (`401`):** Al consultar `curl -i http://3.215.123.234/api/perfil` sin cabecera `Authorization`, la API responde `HTTP/1.1 401 Unauthorized`.
 3. **Rechazo de token inválido o vencido (`401`):** Al enviar `Authorization: Bearer token.falso.123`, el middleware `verificarJWT` rechaza la petición con `401` y el frontend limpia la sesión.
 4. **Aislamiento de datos entre usuarios:** Al jugar con dos cuentas distintas (`prueba1` y `prueba2`), cada sesión muestra únicamente su propio saldo e historial filtrado por `userId`.
 5. **Persistencia en MongoDB tras reinicio:** Tras depositar fichas y girar la ruleta, se ejecutó `pm2 restart api-usuarios` y al recargar la web el saldo e historial se mantuvieron intactos.
