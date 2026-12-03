@@ -8,7 +8,7 @@ Plataforma web full-stack de simulación de casino con créditos virtuales, aute
 
 ## Proyecto y Despliegue
 * **Proyecto seleccionado:** Casino Online con créditos virtuales (`Casino 67aura`)
-* **URL Pública:** http://TU_NUEVA_ELASTIC_IP
+* **URL Pública:** https://3.215.123.234/
 * **Elastic IP (AWS EC2):** `https://3.215.123.234/`
 
 ---
